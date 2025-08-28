@@ -1,25 +1,26 @@
 import OpenAI from "openai";
-import dotenv from "dotenv";
-
-dotenv.config();
-
-// Ensure API key exists
-if (!process.env.OPENAI_API_KEY) {
-  throw new Error("The OPENAI_API_KEY environment variable is missing in .env!");
-}
 
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+  apiKey: process.env.OPENAI_API_KEY, // Ensure your .env has OPENAI_API_KEY
 });
 
 export const generateAIResponse = async (prompt: string) => {
-  const completion = await openai.chat.completions.create({
-    model: "gpt-3.5-turbo",
-    messages: [
-      { role: "system", content: "You are a helpful AI writing assistant." },
-      { role: "user", content: prompt },
-    ],
-  });
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-3.5-turbo",
+      messages: [{ role: "user", content: prompt }],
+    });
 
-  return completion.choices[0].message?.content || "No response";
+    const aiResponse = completion.choices[0].message?.content || "No response";
+
+    // Log the AI response to VS Code console
+    console.log("✅ AI Response generated:", aiResponse);
+
+    return aiResponse;
+  } catch (error: any) {
+    console.error("❌ OpenAI API error:", error);
+
+    // Throw error so the route handler can handle it
+    throw new Error(error.message || "Unknown OpenAI API error");
+  }
 };

@@ -1,40 +1,49 @@
+// src/controllers/authController.ts
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import User from "../models/Users";
+import User, { IUser } from "../models/Users"; // make sure this path is correct
+import { generateToken } from "../utils/generateToken";
+import mongoose from "mongoose";
 
-const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
+// Helper to safely get string id
+const getUserId = (user: IUser): string => {
+  if (user._id instanceof mongoose.Types.ObjectId) {
+    return user._id.toHexString();
+  }
+  return String(user._id);
+};
 
+// Register User
 export const registerUser = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
-    // check if user exists
+    // Check if user exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ message: "User already exists" });
     }
 
-    // hash password
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const user = await User.create({
-      email,
-      password: hashedPassword,
-    });
+    // Create user
+    const user = await User.create({ email, password: hashedPassword });
 
-    const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: "7d" });
+    const userId = getUserId(user);
 
     res.status(201).json({
-      id: user._id,
+      id: userId,
       email: user.email,
-      token,
+      token: generateToken(userId),
     });
   } catch (error) {
+    console.error("Register error:", error);
     res.status(500).json({ message: "Server error", error });
   }
 };
 
+// Login User
 export const loginUser = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
@@ -45,14 +54,15 @@ export const loginUser = async (req: Request, res: Response) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
-    const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: "7d" });
+    const userId = getUserId(user);
 
     res.json({
-      id: user._id,
+      id: userId,
       email: user.email,
-      token,
+      token: generateToken(userId),
     });
   } catch (error) {
+    console.error("Login error:", error);
     res.status(500).json({ message: "Server error", error });
   }
 };

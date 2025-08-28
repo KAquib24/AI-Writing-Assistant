@@ -11,25 +11,30 @@ const Dashboard: React.FC = () => {
 
   const handleSubmit = async () => {
     if (!message) return;
+
+    // Debugging: check user and token
+    console.log("User object:", user);
+    console.log("Token being sent:", user?.token);
+
+    if (!user?.token) {
+      setResponse("Token missing. Please login again.");
+      return;
+    }
+
     setLoading(true);
     try {
-      // Get token from localStorage as a fallback
-      const token = localStorage.getItem('token') || user?.token;
-      
       const res = await axios.post(
         "http://localhost:5000/api/ai/generate",
         { prompt: message },
-        { 
-          headers: { 
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          } 
-        }
+        { headers: { Authorization: `Bearer ${user.token}` } } // token must exist
       );
+
+      console.log("AI Response from backend:", res.data);
+
       setResponse(res.data.response);
     } catch (err: any) {
-      console.error("AI generation error:", err.response?.data || err.message);
-      setResponse("Error generating AI response. Please check console for details.");
+      console.error("Error during AI request:", err.response || err);
+      setResponse("Error generating AI response. Check console for details.");
     } finally {
       setLoading(false);
     }
@@ -40,12 +45,6 @@ const Dashboard: React.FC = () => {
       <Navbar />
       <div className="flex flex-col items-center justify-start flex-1 px-4 pt-10 gap-6">
         <h1 className="text-3xl font-bold">Welcome, {user?.email}!</h1>
-        
-        {/* Debug info - remove in production */}
-        <div className="text-sm text-gray-500">
-          Token: {user?.token ? "Present" : "Missing"}
-        </div>
-        
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -53,12 +52,14 @@ const Dashboard: React.FC = () => {
           className="w-full max-w-xl h-40 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         <button
+          type="button"
           onClick={handleSubmit}
-          className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
-          disabled={loading || !user?.token}
+          className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700"
+          disabled={loading}
         >
           {loading ? "Generating..." : "Submit"}
         </button>
+
         {response && (
           <div className="w-full max-w-xl p-4 border border-gray-300 rounded-lg bg-gray-50">
             <h2 className="font-semibold mb-2">AI Response:</h2>

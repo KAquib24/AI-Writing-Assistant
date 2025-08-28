@@ -1,30 +1,37 @@
-// server.ts
-import express from "express";
+// src/server.ts
+import path from "path";
 import dotenv from "dotenv";
+
+// ✅ Load .env from server root
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
+
+import express from "express";
 import cors from "cors";
+import morgan from "morgan";
 import connectDB from "./db";
 import authRoutes from "./routes/authRoutes";
 import aiRoutes from "./routes/aiRoutes";
-
-dotenv.config();
+import historyRoutes from "./routes/historyRoutes";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 // ✅ Middleware
-app.use(express.json()); // parse JSON bodies
-app.use(cors());         // enable CORS
+app.use(express.json());
+app.use(cors());
+app.use(morgan("dev"));
 
 // ✅ Routes
-app.use("/api/auth", authRoutes); // auth routes
-app.use("/api/ai", aiRoutes);     // AI generation routes
+app.use("/api/auth", authRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/history", historyRoutes);
 
-// ✅ Test route
+// ✅ Health check
 app.get("/", (req, res) => {
-  res.send("API is running...");
+  res.json({ message: "✅ API is running..." });
 });
 
-// ✅ Connect to MongoDB then start the server
+// ✅ Connect to MongoDB and start server
 connectDB()
   .then(() => {
     console.log("✅ MongoDB Connected");
@@ -34,5 +41,5 @@ connectDB()
   })
   .catch((err) => {
     console.error("❌ Failed to start server:", err);
-    process.exit(1); // stop process if DB connection fails
+    process.exit(1);
   });

@@ -1,24 +1,29 @@
 import express from "express";
-import { generateAIResponse } from "../lib/openai";
 import { protect } from "../middleware/authMiddleware";
+import { generateAIResponse } from "../lib/openai";
 
 const router = express.Router();
 
 router.post("/generate", protect, async (req, res) => {
+  const { prompt } = req.body;
+
+  console.log("Incoming headers:", req.headers);
+  console.log("Token received:", req.headers.authorization?.split(" ")[1]);
+  console.log("Prompt received:", prompt);
+
   try {
-    console.log("Incoming body:", req.body); // Debug
+    const response = await generateAIResponse(prompt);
 
-    const { prompt } = req.body;
+    // Log the response again before sending to frontend
+    console.log("Sending response to frontend:", response);
 
-    if (!prompt) {
-      return res.status(400).json({ message: "Prompt is required" });
-    }
-
-    const aiResponse = await generateAIResponse(prompt);
-    res.json({ response: aiResponse });
-  } catch (error: any) {
-    console.error(error);
-    res.status(500).json({ message: "AI generation failed", error: error.message });
+    res.status(200).json({ response });
+  } catch (error) {
+    console.error("❌ Error generating AI response:", error);
+    res.status(500).json({
+      message: "AI generation failed",
+      error,
+    });
   }
 });
 
